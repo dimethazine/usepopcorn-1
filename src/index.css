@@ -167,6 +167,15 @@ body {
   background-color: var(--color-background-100);
 }
 
+.list.watched-movies li {
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.list.watched-movies li:hover {
+  background-color: var(--color-background-100);
+}
+
 .list img {
   width: 100%;
   grid-row: 1 / -1;
