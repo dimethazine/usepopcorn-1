@@ -1,5 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import StarRating from "./components/StarRating";
+import { useMovies } from "./components/useMovies";
+import { useLocalStorageState } from "./components/useLocalStorageState";
 
 const average = (arr) =>
   arr.reduce((acc, cur, i, arr) => acc + cur / arr.length, 0);
@@ -9,27 +11,16 @@ const KEY = "5c6fdf99";
 
 export default function App() {
   const [query, setQuery] = useState("");
-  const [movies, setMovies] = useState([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState("");
-  const [timer, setTimer] = useState(null);
   const [selectedId, setSelectedId] = useState(null);
-  // const [watched, setWatched] = useState([]);
-  // const [watched, setWatched] = useState(() =>
-  //   JSON.parse(localStorage.getItem("watched"))
-  // );
-  const [watched, setWatched] = useState(() => {
-    const storedValue = localStorage.getItem("watched");
-    return JSON.parse(storedValue) || [];
-  });
+
+  const [watched, setWatched] = useLocalStorageState([], "watched");
 
   function handleSelectMovie(id) {
     setSelectedId((selectedId) => (selectedId === id ? null : id));
   }
 
-  function handleCloseMovie() {
-    setSelectedId(null);
-  }
+  const handleCloseMovie = useCallback(() => setSelectedId(null), []);
+  const { movies, isLoading, error } = useMovies(query, handleCloseMovie);
 
   function handleAddWatched(movie) {
     setWatched((watched) => [...watched, movie]);
@@ -39,61 +30,6 @@ export default function App() {
   function handleDeleteWatched(id) {
     setWatched((watched) => watched.filter((movie) => movie.imdbID !== id));
   }
-
-  useEffect(() => {
-    localStorage.setItem("watched", JSON.stringify(watched));
-  }, [watched]);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    const fetchMovies = async () => {
-      try {
-        setIsLoading(true);
-        setError("");
-        setSelectedId(null);
-        const res = await fetch(
-          `http://www.omdbapi.com/?apikey=${KEY}&s=${query}`,
-          { signal: controller.signal }
-        );
-        if (!res.ok)
-          throw new Error("Something went wrong with fetching the movies");
-
-        const data = await res.json();
-        if (data.Response === "False")
-          throw new Error("No movies with that title found");
-
-        setMovies(data.Search);
-        setError("");
-      } catch (err) {
-        if (err.name !== "AbortError") {
-          setError(err.message);
-        }
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    if (timer) {
-      clearTimeout(timer);
-    }
-
-    const newTimer = setTimeout(() => {
-      if (query) {
-        handleCloseMovie();
-        fetchMovies();
-      } else {
-        setMovies([]);
-        setError("");
-      }
-    }, 600);
-
-    setTimer(newTimer);
-
-    return () => {
-      clearTimeout(newTimer);
-      controller.abort();
-    };
-  }, [query]);
 
   return (
     <>
